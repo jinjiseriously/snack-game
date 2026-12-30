@@ -120,6 +120,18 @@
       fmt: function (s) { return s + "점"; } },
     rps: { name: "지시 가위바위보", desc: "컴퓨터 손을 보고 '이겨라'·'져라' 지시대로 빨리. 30초", better: "high", dur: 30000,
       fmt: function (s) { return s + "개"; } },
+    order: { name: "숫자 순서대로", desc: "뒤섞인 1~16을 1부터 순서대로 빨리 누르기", better: "low", dur: 40000,
+      fmt: function (s) { return s < 60000 ? (s / 1000).toFixed(2) + "초" : "미완료 " + Math.round(16 - (s - 60000) / 1000) + "/16"; } },
+    stroop: { name: "색깔 함정", desc: "글자 뜻 말고 글자 색깔을 골라요. 30초", better: "high", dur: 30000,
+      fmt: function (s) { return s + "개"; } },
+    memory: { name: "기억력", desc: "불이 켜지는 순서를 외워 똑같이. 몇 단계까지?", better: "high", dur: 60000,
+      fmt: function (s) { return s + "단계"; } },
+    chosung: { name: "초성 퀴즈", desc: "초성을 보고 단어 맞히기. 45초 동안 몇 개?", better: "high", dur: 45000,
+      fmt: function (s) { return s + "개"; } },
+    ox: { name: "OX 퀴즈", desc: "맞으면 O, 틀리면 X. 30초 동안 몇 개?", better: "high", dur: 30000,
+      fmt: function (s) { return s + "개"; } },
+    nunchi: { name: "눈치 게임", desc: "버튼을 누르면 번호 획득. 동시에 누르면 탈락, 늦게 받을수록 고득점", better: "high", dur: 30000,
+      fmt: function (s) { return s > 0 ? s + "번" : "탈락"; } },
     race: { name: "행운 레이스", desc: "전원 출전, 운으로만 순위가 정해져요", better: "low",
       fmt: function (s) { return s + "등"; } }
   };

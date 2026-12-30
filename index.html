@@ -11,6 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
+<script src="questions.js"></script>
 <script src="core.js"></script>
 <style>
 :root{
@@ -117,6 +118,26 @@ input{font:inherit;font-size:22px;font-weight:600;width:100%;padding:14px;backgr
 .order.lose{background:var(--hot);color:var(--ink)}
 .order.miss{background:var(--panel2);color:var(--mute);font-size:34px}
 
+.grid16{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nb{font-family:var(--mono);font-size:28px;padding:0;aspect-ratio:1;background:var(--panel)}
+.nb.done{background:var(--mint);color:#fff;opacity:.55}
+.nb.bad{background:var(--hot);color:#fff}
+.sword{font-family:var(--disp);font-size:76px;text-align:center;background:var(--panel);border:4px solid var(--ink);box-shadow:4px 4px 0 var(--shadow);padding:10px 0}
+.sb{font-family:var(--disp);font-size:32px;color:var(--ink)}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mp{aspect-ratio:1;padding:0;background:var(--panel);border:4px solid var(--ink);position:relative}
+.mp::after{content:"";position:absolute;inset:14%;border-radius:50%;background:var(--c);opacity:.25}
+.mp.on{background:var(--c)}
+.mp.on::after{opacity:0}
+.mp.bad{background:var(--hot)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.oxq{font-size:24px;font-weight:700;line-height:1.5;min-height:140px;display:flex;align-items:center;justify-content:center;text-align:center}
+.oxq.miss{color:var(--hot)}
+.oxb{flex:1;min-height:180px}
+.ob{font-family:var(--disp);font-size:90px;padding:0}
+.ob.o{background:var(--sky);color:#fff}
+.ob.x{background:var(--hot);color:#fff}
+.nunbtn{align-self:center;background:var(--sun)}
 /* ---- 과자 봉지 팝 테마 덮어쓰기 ---- */
 body{background-color:var(--bg);background-image:radial-gradient(#F2C200 1.7px,transparent 1.8px);background-size:18px 18px;color:var(--ink)}
 button.primary{background:var(--hot);color:#fff}
@@ -250,7 +271,7 @@ function route(){
   if(!S){ stopActive(); show('<div class="center"><div class="ttl">방이 닫혔어요</div><div class="sub">선생님 화면을 확인하세요</div></div>'); return; }
   var ph = S.phase;
   if(ph === "play"){
-    if(active && active.round === S.round) return;
+    if(active && active.round === S.round){ if(active.update) active.update(); return; }
     stopActive();
     var done = store.getItem(doneKey(S.round));
     if(done !== null) return showDone(S.game, +done);
@@ -264,6 +285,12 @@ function route(){
     else if(S.game === "run") active = gameRun();
     else if(S.game === "archery") active = gameArchery();
     else if(S.game === "rps") active = gameRps();
+    else if(S.game === "order") active = gameOrder();
+    else if(S.game === "stroop") active = gameStroop();
+    else if(S.game === "memory") active = gameMemory();
+    else if(S.game === "chosung") active = gameChosung();
+    else if(S.game === "ox") active = gameOx();
+    else if(S.game === "nunchi") active = gameNunchi();
     return;
   }
   if(ph === "quiz"){ if(active) { active.stop(); active = null; } return quizScreen(); }
@@ -641,6 +668,196 @@ function gameRps(){
   }, finish);
   function finish(){ if(fin) return; fin = true; run = false; clearInterval(tv); submit("rps", score); }
   return { round: round, stop: function(){ stopGate(); clearInterval(tv); } };
+}
+
+// ---------------- 숫자 순서대로 ----------------
+function gameOrder(){
+  var startAt = S.startAt, end = S.startAt + S.dur, round = S.round, fin = false, run = false, next = 1, t0 = 0, tv = null;
+  var nums = shuffle([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]);
+  show('<div class="k">숫자 순서대로 · 1부터 16까지 순서대로 빨리 눌러요</div>' +
+       '<div class="hud"><span class="sub">다음 숫자</span><b id="on">1</b><span class="sub" id="ot"></span></div>' +
+       '<div class="grid16">' + nums.map(function(n){ return '<button class="nb" data-n="' + n + '">' + n + '</button>'; }).join("") + '</div>' + CD_HTML);
+  scr.querySelectorAll(".nb").forEach(function(b){
+    b.addEventListener("pointerdown", function(e){
+      e.preventDefault(); if(!run) return;
+      var n = +b.getAttribute("data-n");
+      if(n === next){
+        b.classList.add("done"); next++;
+        if(next > 16){ var ms = Math.round(performance.now() - t0); live(1000 + (60000 - ms)/100, (ms/1000).toFixed(2) + "초 완료"); return finish(ms); }
+        $("on").textContent = next; live(next - 1, (next - 1) + "/16");
+      } else { b.classList.add("bad"); setTimeout(function(){ b.classList.remove("bad"); }, 200); }
+    });
+  });
+  var stopGate = gate(startAt, end, function(){
+    run = true; t0 = performance.now(); live(0, "0/16");
+    tv = setInterval(function(){ if($("ot")) $("ot").textContent = timeLeft(end); }, 100);
+  }, function(){ finish(60000 + (17 - next)*1000); });
+  function finish(v){ if(fin) return; fin = true; run = false; clearInterval(tv); setTimeout(function(){ submit("order", v); }, v < 60000 ? 500 : 0); }
+  return { round: round, stop: function(){ stopGate(); clearInterval(tv); } };
+}
+
+// ---------------- 색깔 함정 ----------------
+var INKS = [
+  { n: "빨강", c: "#E8302E" }, { n: "파랑", c: "#2F6BFF" }, { n: "노랑", c: "#E0A800" },
+  { n: "초록", c: "#1FA463" }, { n: "보라", c: "#8B4DDB" }
+];
+function gameStroop(){
+  var startAt = S.startAt, end = S.startAt + S.dur, round = S.round, fin = false, run = false, lock = false, score = 0, ink = 0, tv = null;
+  show('<div class="k">색깔 함정 · 글자 뜻이 아니라 글자의 색깔을 골라요. 틀리면 1초 쉬어요</div>' +
+       '<div class="hud"><span class="sub">맞힌 수</span><b id="ss">0</b><span class="sub" id="st"></span></div>' +
+       '<div class="sword" id="sw">준비</div><div class="g4" id="s4"></div>' + CD_HTML);
+  function next(){
+    var word = Math.floor(Math.random()*5);
+    do { ink = Math.floor(Math.random()*5); } while(ink === word);
+    $("sw").textContent = INKS[word].n; $("sw").style.color = INKS[ink].c;
+    var opts = [ink, word]; var rest = shuffle([0,1,2,3,4].filter(function(i){ return i !== ink && i !== word; }));
+    opts = shuffle(opts.concat(rest.slice(0, 2)));
+    $("s4").innerHTML = opts.map(function(i){ return '<button class="gb sb" data-i="' + i + '">' + INKS[i].n + '</button>'; }).join("");
+    $("s4").querySelectorAll(".sb").forEach(function(b){
+      b.addEventListener("pointerdown", function(e){
+        e.preventDefault(); if(!run || lock) return;
+        if(+b.getAttribute("data-i") === ink){ score++; $("ss").textContent = score; live(score, score + "개"); next(); }
+        else { lock = true; b.classList.add("bad"); $("sw").textContent = "땡! " + INKS[ink].n + "색"; $("sw").style.color = INKS[ink].c; setTimeout(function(){ lock = false; if(run) next(); }, 1000); }
+      });
+    });
+  }
+  var stopGate = gate(startAt, end, function(){
+    run = true; next(); live(0, "0개");
+    tv = setInterval(function(){ if($("st")) $("st").textContent = timeLeft(end); }, 100);
+  }, finish);
+  function finish(){ if(fin) return; fin = true; run = false; clearInterval(tv); submit("stroop", score); }
+  return { round: round, stop: function(){ stopGate(); clearInterval(tv); } };
+}
+
+// ---------------- 기억력 ----------------
+function gameMemory(){
+  var startAt = S.startAt, end = S.startAt + S.dur, round = S.round, fin = false, run = false, seq = [], pos = 0, level = 0, showing = false, timers = [];
+  var cols = ["#E8302E","#2F6BFF","#E0A800","#1FA463","#8B4DDB","#FF7A1A","#14B8C4","#E5489B","#6B7280"];
+  show('<div class="k">기억력 · 불이 켜지는 순서를 외워서 똑같이 눌러요. 틀리면 끝!</div>' +
+       '<div class="hud"><span class="sub">성공</span><b id="ml">0</b><span class="sub">단계</span></div>' +
+       '<div class="sub" id="mm" style="text-align:center;font-size:22px">잘 보세요</div>' +
+       '<div class="grid9">' + cols.map(function(c, i){ return '<button class="mp" data-i="' + i + '" style="--c:' + c + '"></button>'; }).join("") + '</div>' + CD_HTML);
+  var pads = scr.querySelectorAll(".mp");
+  function flash(i, ms){ pads[i].classList.add("on"); timers.push(setTimeout(function(){ pads[i].classList.remove("on"); }, ms)); }
+  function play(){
+    showing = true; pos = 0; $("mm").textContent = "잘 보세요 (" + seq.length + "개)";
+    var speed = Math.max(320, 650 - level*30);
+    seq.forEach(function(p, k){ timers.push(setTimeout(function(){ flash(p, speed*0.7); }, 600 + k*speed)); });
+    timers.push(setTimeout(function(){ showing = false; $("mm").textContent = "이제 따라 눌러요!"; }, 600 + seq.length*speed));
+  }
+  function grow(){ seq.push(Math.floor(Math.random()*9)); play(); }
+  pads.forEach(function(b, i){
+    b.addEventListener("pointerdown", function(e){
+      e.preventDefault(); if(!run || showing) return;
+      flash(i, 180);
+      if(i === seq[pos]){
+        pos++;
+        if(pos === seq.length){ level = seq.length; $("ml").textContent = level; live(level, level + "단계"); $("mm").textContent = "성공!"; showing = true; timers.push(setTimeout(grow, 700)); }
+      } else { $("mm").textContent = "틀렸어요! " + level + "단계까지 성공"; b.classList.add("bad"); finish(); }
+    });
+  });
+  var stopGate = gate(startAt, end, function(){ run = true; live(0, "0단계"); seq = [Math.floor(Math.random()*9), Math.floor(Math.random()*9)]; grow(); }, finish);
+  function finish(){ if(fin) return; fin = true; run = false; timers.forEach(clearTimeout); setTimeout(function(){ submit("memory", level); }, 900); }
+  return { round: round, stop: function(){ stopGate(); timers.forEach(clearTimeout); } };
+}
+
+// ---------------- 초성 퀴즈 ----------------
+function gameChosung(){
+  var startAt = S.startAt, end = S.startAt + S.dur, round = S.round, fin = false, run = false, score = 0, cur = null, tv = null;
+  var bank = shuffle(window.CHOSUNG || []), bi = 0;
+  show('<div class="k">초성 퀴즈 · 초성을 보고 단어를 입력해요. 모르면 패스!</div>' +
+       '<div class="hud"><span class="sub">맞힌 수</span><b id="cs">0</b><span class="sub" id="ct"></span></div>' +
+       '<div class="card" style="text-align:center"><div class="k" id="cc">주제</div><div class="big" id="ch" style="font-size:60px;letter-spacing:.12em">?</div></div>' +
+       '<input id="ci" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12" placeholder="정답 입력" enterkeyhint="done">' +
+       '<div class="g2"><button class="primary" id="cgo" style="font-size:22px">제출</button><button id="cpass" style="font-size:22px">패스</button></div>' +
+       '<div class="msg" id="cm"></div>' + CD_HTML);
+  function next(){
+    if(bi >= bank.length){ bank = shuffle(bank); bi = 0; }
+    cur = bank[bi++];
+    $("cc").textContent = "주제: " + cur.cat + " · " + cur.answers[0].length + "글자";
+    $("ch").textContent = choseong(cur.answers[0]);
+    $("ci").value = ""; try { $("ci").focus(); } catch(e){}
+  }
+  function check(){
+    if(!run || !cur) return;
+    var v = normAns($("ci").value); if(!v) return;
+    if(cur.answers.map(normAns).indexOf(v) >= 0){ score++; $("cs").textContent = score; live(score, score + "개"); $("cm").textContent = "정답! " + cur.answers[0]; $("cm").style.color = "var(--sun)"; next(); }
+    else { $("cm").textContent = "땡! 다시 해 보거나 패스"; $("cm").style.color = "var(--hot)"; $("ci").select(); }
+  }
+  $("cgo").addEventListener("click", check);
+  $("ci").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); check(); } });
+  $("cpass").addEventListener("click", function(){ if(!run) return; $("cm").textContent = "정답은 " + cur.answers[0]; $("cm").style.color = "var(--mute)"; next(); });
+  var stopGate = gate(startAt, end, function(){
+    run = true; next(); live(0, "0개");
+    tv = setInterval(function(){ if($("ct")) $("ct").textContent = timeLeft(end); }, 100);
+  }, finish);
+  function finish(){ if(fin) return; fin = true; run = false; clearInterval(tv); submit("chosung", score); }
+  return { round: round, stop: function(){ stopGate(); clearInterval(tv); } };
+}
+
+// ---------------- OX 퀴즈 ----------------
+function gameOx(){
+  var startAt = S.startAt, end = S.startAt + S.dur, round = S.round, fin = false, run = false, lock = false, score = 0, cur = null, tv = null;
+  var bank = shuffle(window.OX || []), bi = 0;
+  show('<div class="k">OX 퀴즈 · 맞는 말이면 O, 틀린 말이면 X. 틀리면 1초 쉬어요</div>' +
+       '<div class="hud"><span class="sub">맞힌 수</span><b id="xs">0</b><span class="sub" id="xt"></span></div>' +
+       '<div class="card oxq" id="xq">준비</div>' +
+       '<div class="g2 oxb"><button class="ob o" data-v="1">O</button><button class="ob x" data-v="0">X</button></div>' + CD_HTML);
+  function next(){
+    if(bi >= bank.length){ bank = shuffle(bank); bi = 0; }
+    cur = bank[bi++]; $("xq").textContent = cur.q; $("xq").className = "card oxq";
+  }
+  scr.querySelectorAll(".ob").forEach(function(b){
+    b.addEventListener("pointerdown", function(e){
+      e.preventDefault(); if(!run || lock) return;
+      var v = b.getAttribute("data-v") === "1";
+      if(v === cur.o){ score++; $("xs").textContent = score; live(score, score + "개"); next(); }
+      else { lock = true; $("xq").textContent = "땡! 정답은 " + (cur.o ? "O" : "X"); $("xq").className = "card oxq miss"; setTimeout(function(){ lock = false; if(run) next(); }, 1000); }
+    });
+  });
+  var stopGate = gate(startAt, end, function(){
+    run = true; next(); live(0, "0개");
+    tv = setInterval(function(){ if($("xt")) $("xt").textContent = timeLeft(end); }, 100);
+  }, finish);
+  function finish(){ if(fin) return; fin = true; run = false; clearInterval(tv); submit("ox", score); }
+  return { round: round, stop: function(){ stopGate(); clearInterval(tv); } };
+}
+
+// ---------------- 눈치 게임 ----------------
+function gameNunchi(){
+  var startAt = S.startAt, end = S.startAt + S.dur, round = S.round, pressed = false, tv = null;
+  pressed = store.getItem("snack_nun_" + room + "_" + round) !== null;
+  show('<div class="k">눈치 게임 · 누르면 다음 번호를 받아요. 0.5초 안에 겹치면 둘 다 탈락!</div>' +
+       '<div class="hud"><span class="sub">지금까지</span><b id="nl">0</b><span class="sub">번까지 나왔어요</span></div>' +
+       '<div class="sub" id="nt" style="text-align:center"></div>' +
+       '<button class="tapbtn nunbtn" id="nb" disabled><span id="nbt">곧 시작</span></button>' +
+       '<div class="card" id="nr" style="text-align:center"><div class="sub">늦게 받을수록 점수가 커요.<br>끝까지 안 누르면 탈락!</div></div>' + CD_HTML);
+  function upd(){
+    var N = S && S.nunchi; if(!N) return;
+    $("nl").textContent = N.last || 0;
+    var r = (N.res || {})[pid];
+    if(r){
+      $("nb").disabled = true;
+      $("nbt").innerHTML = r.n ? r.n + "번!" : "탈락";
+      $("nr").innerHTML = r.n ? '<div class="ttl" style="color:var(--sun)">' + r.n + '번 획득!</div><div class="sub">끝날 때까지 기다려요</div>'
+                              : '<div class="ttl" style="color:var(--hot)">' + (r.why === "late" ? "끝까지 안 눌러서 탈락" : "겹쳐서 탈락!") + '</div>';
+    } else if(pressed){
+      $("nb").disabled = true; $("nbt").textContent = "판정 중...";
+    }
+  }
+  $("nb").addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    var n = NET.now(); if(pressed || n < startAt || n > end) return;
+    pressed = true; store.setItem("snack_nun_" + room + "_" + round, String(n));
+    NET.set(base + "/press/" + round + "/" + pid, n);
+    upd();
+  });
+  var stopGate = gate(startAt, end, function(){
+    if(!pressed){ $("nb").disabled = false; $("nbt").textContent = "누르기!"; }
+    tv = setInterval(function(){ if($("nt")) $("nt").textContent = timeLeft(end); }, 100);
+  }, function(){ clearInterval(tv); if($("nt")) $("nt").textContent = "끝! 결과를 기다려요"; if(!pressed){ $("nb").disabled = true; } });
+  upd();
+  return { round: round, stop: function(){ stopGate(); clearInterval(tv); }, update: upd };
 }
 
 // ---------------- 스피드 퀴즈 ----------------
